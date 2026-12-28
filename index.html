@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090b12">
+  <meta name="description" content="Pipe Works: rotate pipes, connect the flow, and keep going level after level.">
+  <title>Pipe Works</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090b12'/%3E%3Cpath d='M10 32h18c8 0 8-14 16-14h10' fill='none' stroke='%234169E1' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='32' r='6' fill='%23E31C3D'/%3E%3Ccircle cx='52' cy='18' r='6' fill='%23FFD84A'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app">
+    <div class="bg-orbs" aria-hidden="true">
+      <div class="orb orb-red"></div>
+      <div class="orb orb-blue"></div>
+      <div class="orb orb-yellow"></div>
+      <div class="grid-fade"></div>
+    </div>
+
+    <section id="screen-start" class="screen active" aria-label="Start">
+      <svg class="brand-mark" viewBox="0 0 168 168" aria-hidden="true">
+        <defs>
+          <linearGradient id="pipeBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6d8cff"/>
+            <stop offset="1" stop-color="#4169E1"/>
+          </linearGradient>
+        </defs>
+        <rect x="10" y="10" width="148" height="148" rx="32" fill="#121624" stroke="rgba(255,255,255,0.08)"/>
+        <path d="M28 84 H70 C92 84 92 48 114 48 H140" fill="none" stroke="url(#pipeBlue)" stroke-width="16" stroke-linecap="round"/>
+        <path d="M70 84 C92 84 92 122 114 122 H140" fill="none" stroke="#4169E1" stroke-width="16" stroke-linecap="round" opacity="0.55"/>
+        <circle cx="28" cy="84" r="13" fill="#E31C3D"/>
+        <circle cx="140" cy="48" r="13" fill="#FFD84A"/>
+        <circle cx="140" cy="122" r="10" fill="#FFD84A" opacity="0.45"/>
+      </svg>
+      <h1 class="wordmark"><span>P</span><span>I</span><span>P</span><span>E</span></h1>
+      <p class="wordmark-sub">WORKS</p>
+      <p class="tagline">Rotate the mains. Connect the red source to the yellow drain before the clock runs dry.</p>
+      <div class="stats-row">
+        <div class="stat-chip"><b id="start-best-score">0</b><span>Best score</span></div>
+        <div class="stat-chip"><b id="start-best-level">0</b><span>Highest level</span></div>
+      </div>
+      <div class="stack">
+        <button class="btn btn-primary" id="btn-play" type="button">Play</button>
+        <button class="btn btn-ghost" id="btn-help" type="button">How to play</button>
+      </div>
+      <p class="footer-note">Single player · Unlimited runs · No account needed</p>
+    </section>
+
+    <section id="screen-help" class="screen" aria-label="How to play">
+      <div class="card">
+        <h2>How to play</h2>
+        <ul class="help-list">
+          <li><strong>Tap or click</strong> a pipe to rotate it clockwise.</li>
+          <li>Liquid flows from the <strong>red source</strong> through matching openings.</li>
+          <li>Reach the <strong>yellow drain</strong> before time runs out.</li>
+          <li>Locked pipes with a yellow rivet cannot rotate.</li>
+          <li>Clear a level to keep going. Runs are endless and can be replayed any time.</li>
+        </ul>
+        <div class="stack" style="margin:0 auto">
+          <button class="btn btn-gold" id="btn-help-back" type="button">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-play" class="screen" aria-label="Play">
+      <div class="hud">
+        <div class="hud-block hud-level"><span>Level</span><strong id="hud-level">1</strong></div>
+        <div class="timer-wrap" id="timer-wrap">
+          <strong id="hud-time">0:50</strong>
+          <div class="timer-bar"><i id="timer-fill"></i></div>
+        </div>
+        <div class="hud-block hud-score"><span>Score</span><strong id="hud-score">0</strong></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot red"></i>Source</span>
+        <span><i class="dot blue"></i>Flow</span>
+        <span><i class="dot yellow"></i>Drain</span>
+      </div>
+      <div class="board-wrap">
+        <canvas id="board" width="700" height="700" aria-label="Pipe grid"></canvas>
+        <div class="banner" id="level-banner">Level 1</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-ghost" id="btn-pause" type="button">Pause</button>
+        <button class="btn btn-ghost" id="btn-restart" type="button">Restart</button>
+      </div>
+    </section>
+
+    <div class="overlay" id="overlay-pause">
+      <div class="card pause">
+        <h2>Paused</h2>
+        <p>The clock is stopped. The works can wait.</p>
+        <div class="stack" style="margin:0 auto">
+          <button class="btn btn-primary" id="btn-resume" type="button">Resume</button>
+          <button class="btn btn-ghost" id="btn-pause-restart" type="button">Restart run</button>
+          <button class="btn btn-ghost" id="btn-quit" type="button">Main menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay-win">
+      <div class="card win">
+        <h2>Flow connected</h2>
+        <p id="win-copy">The drain is live. Next main coming up.</p>
+        <div class="reward">
+          <div><b id="win-points">+0</b><span>Level score</span></div>
+          <div><b id="win-time">0s</b><span>Time left</span></div>
+        </div>
+        <div class="stack" style="margin:0 auto">
+          <button class="btn btn-gold" id="btn-next" type="button">Next level</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay-fail">
+      <div class="card fail">
+        <h2>Time's up</h2>
+        <p id="fail-copy">The line never reached the drain.</p>
+        <div class="reward">
+          <div><b id="fail-score">0</b><span>Run score</span></div>
+          <div><b id="fail-level">1</b><span>Level reached</span></div>
+        </div>
+        <div class="stack" style="margin:0 auto">
+          <button class="btn btn-danger" id="btn-again" type="button">Play again</button>
+          <button class="btn btn-ghost" id="btn-fail-menu" type="button">Main menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
