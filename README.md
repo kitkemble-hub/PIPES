@@ -16,4 +16,6 @@ Play in the browser: [https://kitkemble-hub.github.io/PIPES/](https://kitkemble-
 
 Static files at the repo root. GitHub Pages serves `index.html` from branch `Kit`. All asset paths are relative.
 
-No build step, no accounts, no audio, and no service worker.
+The game can be installed to a phone home screen as a standalone app. A service worker caches the shell for offline play and uses a network-first strategy so updates appear as soon as the phone is online.
+
+No build step, no accounts, and no audio.
