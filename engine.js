@@ -247,6 +247,33 @@
     }
   }
 
+  function solutionIsPlayable(level) {
+    const solved = {
+      number: level.number,
+      size: level.size,
+      source: level.source,
+      drain: level.drain,
+      cells: cloneCells(level.cells),
+      timeLimit: level.timeLimit,
+      seed: level.seed,
+    };
+    applySolution(solved);
+    if (!isSolved(solved)) return false;
+
+    const source = solved.cells[solved.source.y][solved.source.x];
+    const drain = solved.cells[solved.drain.y][solved.drain.x];
+    if ((maskOf(source) & W) === 0 || (maskOf(drain) & E) === 0) return false;
+
+    for (let y = 0; y < solved.size; y++) {
+      for (let x = 0; x < solved.size; x++) {
+        const cell = level.cells[y][x];
+        if (cell.locked && cell.rotation !== 0) return false;
+        if (cell.locked && maskOf(cell) !== cell.solution) return false;
+      }
+    }
+    return true;
+  }
+
   function generateLevel(levelNumber, seed) {
     const level = Math.max(1, levelNumber | 0);
     const size = gridSizeFor(level);
@@ -261,11 +288,9 @@
     const source = { x: 0, y: sourceY };
     const drain = { x: size - 1, y: drainY };
 
-    let cells;
-    let attempt = 0;
-    do {
+    for (let attempt = 0; attempt < 80; attempt++) {
       const edges = generateSpanningTree(size, rng);
-      cells = [];
+      const cells = [];
       for (let y = 0; y < size; y++) {
         const row = [];
         for (let x = 0; x < size; x++) {
@@ -301,41 +326,14 @@
 
       pickLocks(built, lockCountFor(level, size), rng);
       applySolution(built);
-      if (!isSolved(built)) {
-        attempt++;
-        continue;
-      }
+      if (!solutionIsPlayable(built)) continue;
 
       scramble(built, rng);
-      if (!isSolved(built)) {
-        return built;
-      }
-      attempt++;
-    } while (attempt < 40);
-
-    const fallback = {
-      number: level,
-      size: size,
-      source: source,
-      drain: drain,
-      cells: cells,
-      timeLimit: timeLimitFor(level, size),
-      seed: seed,
-    };
-    applySolution(fallback);
-    scramble(fallback, rng);
-    if (isSolved(fallback)) {
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          const cell = fallback.cells[y][x];
-          if (!cell.locked) {
-            cell.rotation = (cell.rotation + 1) % 4;
-            if (!isSolved(fallback)) return fallback;
-          }
-        }
-      }
+      if (!solutionIsPlayable(built)) continue;
+      if (!isSolved(built)) return built;
     }
-    return fallback;
+
+    throw new Error("Pipe Works could not generate a solvable level");
   }
 
   function scoreClear(levelNumber, remainingSeconds, rotations) {
