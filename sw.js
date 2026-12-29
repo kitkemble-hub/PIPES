@@ -2,19 +2,19 @@
  * Network-first for app files so updates show up immediately.
  * Cache is used only when the network is unavailable.
  */
-const CACHE = "pipeworks-shell-v1";
+const CACHE = "pipeworks-shell-v2";
 const PRECACHE = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./engine.js",
-  "./game.js",
-  "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-192.png",
-  "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png",
+  "/PIPES/",
+  "/PIPES/index.html",
+  "/PIPES/styles.css",
+  "/PIPES/engine.js",
+  "/PIPES/game.js",
+  "/PIPES/manifest.webmanifest",
+  "/PIPES/icons/icon-192.png",
+  "/PIPES/icons/icon-512.png",
+  "/PIPES/icons/icon-maskable-192.png",
+  "/PIPES/icons/icon-maskable-512.png",
+  "/PIPES/icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -31,15 +31,13 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-function isAppRequest(request) {
-  if (request.method !== "GET") return false;
-  const url = new URL(request.url);
-  return url.origin === self.location.origin;
-}
-
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (!isAppRequest(request)) return;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith("/PIPES/")) return;
 
   event.respondWith(
     fetch(request)
@@ -53,7 +51,7 @@ self.addEventListener("fetch", (event) => {
       .catch(() =>
         caches.match(request).then((cached) => {
           if (cached) return cached;
-          if (request.mode === "navigate") return caches.match("./index.html");
+          if (request.mode === "navigate") return caches.match("/PIPES/index.html");
           return Promise.reject(new Error("offline"));
         })
       )
